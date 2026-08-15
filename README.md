@@ -82,6 +82,20 @@ This builds the React static files and saves them to `frontend/dist`.
 #### Serving in Production:
 When `NODE_ENV=production` is set, the Express backend automatically hosts the compiled React assets statically, meaning you only need to host the backend server to serve the entire app!
 
+### ⚡ Vercel Deployment
+
+This project is fully configured for a unified deployment on Vercel:
+
+1.  **Vercel Configuration**: The root `vercel.json` maps frontend static files and routes all backend requests `/api/*` to the Express app.
+2.  **Required Vercel Environment Variables**:
+    *   `MONGODB_URI`: Your MongoDB Atlas URI.
+    *   `JWT_SECRET`: Token signature key.
+    *   `FRONTEND_URL` & `BACKEND_URL`: Set to your deployed Vercel domain (e.g. `https://agent-hub.vercel.app`).
+    *   `VITE_API_BASE_URL`: Set to `/api` (this allows relative calls to the serverless function under the same domain).
+    *   `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: Required to persist document uploads in serverless environments.
+    *   `OPENROUTER_API_KEY` (Optional)
+    *   `SMTP_USER` & `SMTP_PASS` (Optional)
+
 ---
 
 ## ⚙️ Key Features & Flow

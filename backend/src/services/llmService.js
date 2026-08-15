@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const fileRepository = require('../repositories/fileRepository');
+const storageService = require('./storageService');
 
 class LlmService {
   async getChatCompletion({ project, history, userMessage, apiKeyOverride = null, ragContextOverride = '' }) {
@@ -21,11 +22,9 @@ class LlmService {
           
           if (readableExts.includes(ext)) {
             try {
-              if (fs.existsSync(file.filepath)) {
-                const content = fs.readFileSync(file.filepath, 'utf8');
-                const truncatedContent = content.length > 3000 ? content.slice(0, 3000) + '\n... (truncated)' : content;
-                filesContext += `\n--- START OF FILE: ${file.original_name} ---\n${truncatedContent}\n--- END OF FILE: ${file.original_name} ---\n`;
-              }
+              const content = await storageService.getFileContent(file);
+              const truncatedContent = content.length > 3000 ? content.slice(0, 3000) + '\n... (truncated)' : content;
+              filesContext += `\n--- START OF FILE: ${file.original_name} ---\n${truncatedContent}\n--- END OF FILE: ${file.original_name} ---\n`;
             } catch (err) {
               console.error(`Failed to read file ${file.original_name}:`, err.message);
             }

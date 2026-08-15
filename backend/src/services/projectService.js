@@ -3,6 +3,7 @@ const path = require('path');
 const projectRepository = require('../repositories/projectRepository');
 const fileRepository = require('../repositories/fileRepository');
 const ragService = require('./ragService');
+const storageService = require('./storageService');
 
 class ProjectService {
   async createProject(data, userId) {
@@ -35,14 +36,12 @@ class ProjectService {
     const project = await this.getProjectById(id, userId);
     const files = await fileRepository.findByProjectId(id);
     
-    // Delete files from disk
+    // Delete files
     for (const file of files) {
       try {
-        if (fs.existsSync(file.filepath)) {
-          fs.unlinkSync(file.filepath);
-        }
+        await storageService.deleteFile(file);
       } catch (err) {
-        console.error(`Failed to delete file ${file.filepath} from disk:`, err.message);
+        console.error(`Failed to delete file ${file.filepath}:`, err.message);
       }
     }
 
@@ -60,12 +59,15 @@ class ProjectService {
     // Verify ownership of the project
     await this.getProjectById(projectId, userId);
 
+    // Upload using StorageService (could be local or Cloudinary)
+    const uploadedFileData = await storageService.uploadFile(file);
+
     const fileData = {
-      filename: file.filename,
-      originalName: file.originalname,
-      filepath: file.path,
-      fileSize: file.size,
-      mimeType: file.mimetype,
+      filename: uploadedFileData.filename,
+      originalName: uploadedFileData.originalName,
+      filepath: uploadedFileData.filepath,
+      fileSize: uploadedFileData.fileSize,
+      mimeType: uploadedFileData.mimeType,
       projectId
     };
 
@@ -76,8 +78,8 @@ class ProjectService {
       const ext = path.extname(savedFile.original_name).toLowerCase();
       const readableExts = ['.txt', '.md', '.json', '.js', '.ts', '.html', '.css', '.csv'];
       
-      if (readableExts.includes(ext) && fs.existsSync(savedFile.filepath)) {
-        const textContent = fs.readFileSync(savedFile.filepath, 'utf8');
+      if (readableExts.includes(ext)) {
+        const textContent = await storageService.getFileContent(savedFile);
         // Index chunks asynchronously
         ragService.chunkAndIndexDocument({
           projectId,
@@ -107,13 +109,11 @@ class ProjectService {
     // Verify ownership of the associated project
     await this.getProjectById(file.project_id, userId);
 
-    // Delete from disk
+    // Delete using StorageService
     try {
-      if (fs.existsSync(file.filepath)) {
-        fs.unlinkSync(file.filepath);
-      }
+      await storageService.deleteFile(file);
     } catch (err) {
-      console.error(`Failed to delete file ${file.filepath} from disk:`, err.message);
+      console.error(`Failed to delete file ${file.filepath}:`, err.message);
     }
 
     // Clear chunks from MongoDB
