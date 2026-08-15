@@ -1,0 +1,12 @@
+{
+  "name": "agent-hub-workspace",
+  "version": "1.0.0",
+  "description": "Agent Hub AI platform - Frontend and Backend Workspace",
+  "scripts": {
+    "postinstall": "npm install --prefix backend && npm install --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "start": "node backend/src/index.js",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend"
+  }
+}
